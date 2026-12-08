@@ -1,4 +1,4 @@
-const CACHE = 'xvl-v2';
+const CACHE = 'xvl-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {

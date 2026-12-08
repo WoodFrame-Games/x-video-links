@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1018">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -237,16 +238,28 @@
     if (isHls) return box;
     box.querySelector('.play').addEventListener('click', e => {
       const slot = box.querySelector('.player');
-      if (slot.hidden) {
-        slot.innerHTML = '<video controls playsinline referrerpolicy="no-referrer" preload="metadata" src="' +
-          v.url.replace(/"/g, '&quot;') + '"></video>';
-        slot.hidden = false;
-        e.currentTarget.textContent = 'Скрыть';
-        slot.querySelector('video').play().catch(() => {});
-      } else {
+      if (!slot.hidden) {
         slot.hidden = true; slot.innerHTML = '';
         e.currentTarget.textContent = 'Смотреть здесь';
+        return;
       }
+      const video = document.createElement('video');
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = 'metadata';
+      video.referrerPolicy = 'no-referrer';
+      if (v.poster) video.poster = v.poster;
+      video.src = v.url;
+      video.addEventListener('error', () => {
+        const note = document.createElement('div');
+        note.className = 'hint';
+        note.textContent = 'Плеер не загрузил поток — открой ссылку кнопкой «Открыть» или скачай.';
+        slot.appendChild(note);
+      });
+      slot.innerHTML = '';
+      slot.appendChild(video);
+      slot.hidden = false;
+      e.currentTarget.textContent = 'Скрыть';
     });
     return box;
   }
@@ -290,7 +303,8 @@
       const hls = (v.variants || []).filter(x => x.url && /m3u8/.test(x.url));
       const meta = { width: v.width, height: v.height };
       mp4.forEach((x, i) => $('variants').appendChild(makeCard(
-        { url: x.url, bitrate: x.bitrate, width: meta.width, height: meta.height }, i === 0)));
+        { url: x.url, bitrate: x.bitrate, width: meta.width, height: meta.height,
+          poster: v.thumbnail_url }, i === 0)));
       hls.forEach(x => {
         $('playlistWrap').hidden = false;
         $('playlist').appendChild(makeCard({ url: x.url, bitrate: 0 }, false));
