@@ -68,6 +68,14 @@
     background:rgba(255,110,110,.10);border:1px solid rgba(255,110,110,.3);color:#ffb3b3
   }
   #result{margin-top:22px}
+  .req{
+    margin-bottom:12px;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    color:var(--good);background:rgba(92,230,168,.08);border:1px solid rgba(92,230,168,.25);
+    border-radius:10px;padding:8px 11px;overflow-wrap:anywhere
+  }
+  .req.bad{color:#ffb3b3;background:rgba(255,110,110,.10);border-color:rgba(255,110,110,.3)}
+  .player{margin-top:11px}
+  .player video{width:100%;max-height:70vh;border-radius:10px;background:#000;display:block}
   .tweet{
     display:flex;gap:14px;align-items:flex-start;padding:14px;border-radius:14px;
     background:var(--panel2);border:1px solid var(--line);margin-bottom:16px
@@ -137,11 +145,12 @@
         <button type="submit" id="go">Получить ссылки</button>
       </div>
     </form>
-    <div class="hint">Подойдёт x.com, twitter.com, ссылка с <b>?s=19</b> или просто цифровой ID поста. Вставка ссылки запускает поиск автоматически.</div>
+    <div class="hint">Подойдёт x.com, twitter.com, ссылка с <b>?s=19</b> или просто цифровой ID поста. Вставка ссылки запускает поиск автоматически. Если «Открыть» выдаёт Unauthorized — пользуйся «Смотреть здесь»: плеер работает без referrer.</div>
     <div id="err" class="err" hidden></div>
   </div>
 
   <section id="result" hidden>
+    <div class="req" id="req"></div>
     <div class="tweet" id="tweet"></div>
     <div class="section-title">MP4 — прямые ссылки</div>
     <div id="variants"></div>
@@ -220,10 +229,25 @@
       '<div class="url">' + v.url.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</div>' +
       '<div class="actions">' +
         '<button type="button" class="primary copy">Копировать</button>' +
-        '<a class="btn" href="' + v.url.replace(/&/g, '&amp;') + '" target="_blank" rel="noopener">Открыть</a>' +
-        (isHls ? '' : '<a class="btn" href="' + v.url.replace(/&/g, '&amp;') + '" download>Скачать</a>') +
-      '</div>';
+        '<a class="btn" href="' + v.url.replace(/&/g, '&amp;') + '" target="_blank" rel="noopener noreferrer">Открыть</a>' +
+        (isHls ? '' : '<a class="btn" href="' + v.url.replace(/&/g, '&amp;') + '" download rel="noreferrer">Скачать</a>') +
+        (isHls ? '' : '<button type="button" class="play">Смотреть здесь</button>') +
+      '</div><div class="player" hidden></div>';
     box.querySelector('.copy').addEventListener('click', e => copy(v.url, e.currentTarget));
+    if (isHls) return box;
+    box.querySelector('.play').addEventListener('click', e => {
+      const slot = box.querySelector('.player');
+      if (slot.hidden) {
+        slot.innerHTML = '<video controls playsinline referrerpolicy="no-referrer" preload="metadata" src="' +
+          v.url.replace(/"/g, '&quot;') + '"></video>';
+        slot.hidden = false;
+        e.currentTarget.textContent = 'Скрыть';
+        slot.querySelector('video').play().catch(() => {});
+      } else {
+        slot.hidden = true; slot.innerHTML = '';
+        e.currentTarget.textContent = 'Смотреть здесь';
+      }
+    });
     return box;
   }
 
@@ -274,22 +298,30 @@
     });
   }
 
+  let seq = 0;
+
   async function run(urlText) {
     const p = parse(urlText);
     if (!p) { showError('Не распознал ссылку. Нужна ссылка вида x.com/user/status/123… или ID поста.'); return; }
+    const mine = ++seq;
+    $('req').textContent = 'Запрошенный пост: @' + p.user + ' · ID ' + p.id;
+    $('req').classList.remove('bad');
     go.disabled = true;
     go.innerHTML = '<span class="spin"></span> Ищу';
     err.hidden = true;
     try {
-      const r = await fetch('https://api.fxtwitter.com/' + p.user + '/status/' + p.id, { cache: 'no-store' });
+      const r = await fetch('https://api.fxtwitter.com/' + p.user + '/status/' + p.id + '?_=' + Date.now(),
+        { cache: 'no-store' });
       let data = await r.json();
+      if (mine !== seq) return;
       if (!data.tweet) {
-        const r2 = await fetch('https://api.vxtwitter.com/' + p.user + '/status/' + p.id, { cache: 'no-store' });
+        const r2 = await fetch('https://api.vxtwitter.com/' + p.user + '/status/' + p.id + '?_=' + Date.now(),
+          { cache: 'no-store' });
         const d2 = await r2.json();
         const urls = d2.mediaURLs || [];
         if (!urls.length) throw new Error('post');
         data = { tweet: {
-          url: d2.tweetURL, text: d2.text, created_at: d2.date,
+          id: d2.conversationID, url: d2.tweetURL, text: d2.text, created_at: d2.date,
           author: { name: d2.user_name, screen_name: d2.user_screen_name },
           media: { videos: [{ width: d2.media_extended[0].size.width, height: d2.media_extended[0].size.height,
             duration: d2.media_extended[0].duration_millis / 1000,
@@ -297,13 +329,21 @@
             variants: urls.map(u => ({ url: u, bitrate: 0 })) }] }
         } };
       }
+      if (String(data.tweet.id) !== p.id) {
+        $('req').textContent = 'Несовпадение: API вернул ID ' + data.tweet.id + ', запрошен ' + p.id;
+        $('req').classList.add('bad');
+        showError('API вернул данные другого поста. Повтори запрос — это кэш на стороне API.');
+        return;
+      }
       render(data);
     } catch (e) {
       showError('Не удалось получить данные. Проверь ссылку и соединение. ' +
         (e && e.message && e.message !== 'post' ? '(' + e.message + ')' : ''));
     } finally {
-      go.disabled = false;
-      go.textContent = 'Получить ссылки';
+      if (mine === seq) {
+        go.disabled = false;
+        go.textContent = 'Получить ссылки';
+      }
     }
   }
 
