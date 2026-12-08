@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1018">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="XVideo">
+<title>X Video Links — ссылки на видео из X во всех качествах</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
+<style>
+  :root{
+    color-scheme:dark;
+    --bg:#0b1018; --panel:#121a26; --panel2:#172130; --line:#253448;
+    --text:#e8eef7; --muted:#8fa3bc; --accent:#4cc2ff; --accent2:#7d8cff;
+    --good:#5ce6a8; --warn:#ffc46b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(900px 500px at 12% -10%,rgba(76,194,255,.10),transparent 70%),
+      radial-gradient(700px 500px at 100% 0%,rgba(125,140,255,.09),transparent 70%),
+      var(--bg);
+    color:var(--text);
+    font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:820px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 28px) 18px calc(env(safe-area-inset-bottom) + 48px)}
+  header{margin-bottom:24px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:42px;height:42px;flex:0 0 42px;border-radius:13px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:grid;place-items:center;box-shadow:0 8px 26px rgba(76,194,255,.22)
+  }
+  .logo svg{width:22px;height:22px;fill:#08101a}
+  h1{font-size:21px;line-height:1.2;margin:0;letter-spacing:-.4px}
+  .sub{color:var(--muted);font-size:13px;margin-top:5px}
+  .card{
+    background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0)),var(--panel);
+    border:1px solid var(--line);border-radius:18px;padding:18px;
+    box-shadow:0 16px 40px rgba(0,0,0,.25)
+  }
+  label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-bottom:9px;font-weight:650}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  input{
+    flex:1 1 260px;min-width:0;background:#0d1420;border:1px solid var(--line);color:var(--text);
+    border-radius:12px;padding:14px 15px;font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s
+  }
+  input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(76,194,255,.14)}
+  input::placeholder{color:#647891}
+  button{
+    font:inherit;cursor:pointer;border:0;border-radius:12px;padding:14px 18px;font-weight:700;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#06101b;white-space:nowrap;
+    transition:transform .1s,filter .15s
+  }
+  button:hover{filter:brightness(1.08)}
+  button:active{transform:scale(.97)}
+  button:disabled{opacity:.55;cursor:wait}
+  .hint{color:var(--muted);font-size:12.5px;margin-top:12px}
+  .err{
+    margin-top:16px;padding:13px 15px;border-radius:12px;font-size:14px;
+    background:rgba(255,110,110,.10);border:1px solid rgba(255,110,110,.3);color:#ffb3b3
+  }
+  #result{margin-top:22px}
+  .tweet{
+    display:flex;gap:14px;align-items:flex-start;padding:14px;border-radius:14px;
+    background:var(--panel2);border:1px solid var(--line);margin-bottom:16px
+  }
+  .thumb{width:78px;height:78px;flex:0 0 78px;border-radius:10px;object-fit:cover;background:#0d1420}
+  .tweetinfo{min-width:0;flex:1}
+  .author{font-weight:750;font-size:15px}
+  .handle{color:var(--muted);font-weight:450;font-size:13px;margin-left:5px}
+  .facts{color:var(--muted);font-size:12.5px;margin-top:5px;display:flex;gap:12px;flex-wrap:wrap}
+  .txt{font-size:13.5px;margin-top:8px;color:#cbd8e8;overflow-wrap:anywhere}
+  .section-title{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:700;margin:20px 0 10px}
+  .variant{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:14px;margin-bottom:10px;transition:border-color .15s
+  }
+  .variant:hover{border-color:#38506c}
+  .variant.best{border-color:rgba(92,230,168,.45);background:linear-gradient(180deg,rgba(92,230,168,.06),transparent),var(--panel)}
+  .vhead{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:10px}
+  .res{font-weight:750;font-size:15px}
+  .bitrate{color:var(--muted);font-size:13px}
+  .tag{
+    font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+    padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)
+  }
+  .tag.best{color:#062018;background:var(--good);border-color:var(--good)}
+  .tag.hls{color:#201503;background:var(--warn);border-color:var(--warn)}
+  .url{
+    font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    color:#9fd8ff;background:#0c1420;border:1px solid var(--line);border-radius:9px;
+    padding:10px 11px;overflow-wrap:anywhere;word-break:break-all;user-select:all
+  }
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+  .actions button,.actions a.btn{
+    padding:9px 13px;font-size:13px;border-radius:9px;font-weight:700;display:inline-block;
+    background:#1d2b3c;color:var(--text);border:1px solid var(--line);text-decoration:none
+  }
+  .actions button.primary{background:rgba(76,194,255,.16);color:#bfe9ff;border-color:rgba(76,194,255,.35)}
+  .actions button.ok{background:rgba(92,230,168,.16);color:#a9f5d2;border-color:rgba(92,230,168,.4)}
+  a{color:var(--accent);text-decoration:none}
+  footer{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
+  footer b{color:#cbd8e8;font-weight:650}
+  footer ol{margin:9px 0 0;padding-left:20px}
+  footer li{margin:5px 0}
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .7s linear infinite;vertical-align:-2px}
+  @keyframes r{to{transform:rotate(360deg)}}
+  @media (max-width:520px){.wrap{padding-top:20px}.card{padding:15px}h1{font-size:19px}.thumb{width:62px;height:62px;flex-basis:62px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></div>
+      <div>
+        <h1>X Video Links</h1>
+        <div class="sub">Все варианты качества видео из поста X — одной ссылкой</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="card">
+    <form id="form">
+      <label for="url">Ссылка на пост</label>
+      <div class="row">
+        <input id="url" type="text" inputmode="url" autocomplete="url" autocapitalize="off"
+               spellcheck="false" placeholder="https://x.com/user/status/… или просто ID" required>
+        <button type="submit" id="go">Получить ссылки</button>
+      </div>
+    </form>
+    <div class="hint">Подойдёт x.com, twitter.com, ссылка с <b>?s=19</b> или просто цифровой ID поста. Вставка ссылки запускает поиск автоматически.</div>
+    <div id="err" class="err" hidden></div>
+  </div>
+
+  <section id="result" hidden>
+    <div class="tweet" id="tweet"></div>
+    <div class="section-title">MP4 — прямые ссылки</div>
+    <div id="variants"></div>
+    <div id="playlistWrap" hidden>
+      <div class="section-title">Адаптивный HLS</div>
+      <div id="playlist"></div>
+    </div>
+  </section>
+
+  <footer>
+    <b>Ярлык на телефоне:</b>
+    <ol>
+      <li>Открой эту страницу в браузере (Chrome / Safari).</li>
+      <li>Меню браузера → «Добавить на главный экран» / «Установить приложение».</li>
+      <li>Готово — иконка открывает эту страницу как обычное приложение.</li>
+    </ol>
+    <div style="margin-top:10px">Работает через публичный API fxtwitter — сервер и ключи не нужны.</div>
+  </footer>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const form = $('form'), input = $('url'), go = $('go');
+  const result = $('result'), err = $('err');
+
+  function parse(raw) {
+    const s = raw.trim();
+    let m = s.match(/(?:https?:\/\/)?(?:www\.)?(?:mobile\.)?(?:x\.com|twitter\.com)\/([A-Za-z0-9_]{1,15})\/status(?:es)?\/(\d+)/i);
+    if (m) return { user: m[1], id: m[2] };
+    m = s.match(/^(\d{15,25})$/);
+    if (m) return { user: 'i', id: m[1] };
+    return null;
+  }
+
+  function bits(n) {
+    if (!n) return '';
+    return n >= 1e6 ? (n / 1e6).toFixed(2).replace(/\.00$/, '') + ' Мбит/с' : Math.round(n / 1000) + ' кбит/с';
+  }
+
+  function showError(msg) {
+    err.textContent = msg;
+    err.hidden = false;
+    result.hidden = true;
+  }
+
+  async function copy(text, btn) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
+      else {
+        const t = document.createElement('textarea');
+        t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+        document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
+      }
+      const old = btn.textContent;
+      btn.textContent = 'Скопировано ✓';
+      btn.classList.add('ok');
+      setTimeout(() => { btn.textContent = old; btn.classList.remove('ok'); }, 1500);
+    } catch (e) {
+      btn.textContent = 'Не вышло — выделите вручную';
+    }
+  }
+
+  function makeCard(v, best) {
+    const box = document.createElement('div');
+    box.className = 'variant' + (best ? ' best' : '');
+    const isHls = /m3u8/.test(v.url);
+    const tag = isHls ? '<span class="tag hls">HLS</span>' : (best ? '<span class="tag best">Максимум</span>' : '<span class="tag">MP4</span>');
+    const res = v.width && v.height ? v.width + '×' + v.height : '';
+    const br = bits(v.bitrate);
+    box.innerHTML =
+      '<div class="vhead">' +
+        (res ? '<span class="res">' + res + '</span>' : '<span class="res">Адаптивный поток</span>') +
+        (br ? '<span class="bitrate">' + br + '</span>' : '') + tag +
+      '</div>' +
+      '<div class="url">' + v.url.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</div>' +
+      '<div class="actions">' +
+        '<button type="button" class="primary copy">Копировать</button>' +
+        '<a class="btn" href="' + v.url.replace(/&/g, '&amp;') + '" target="_blank" rel="noopener">Открыть</a>' +
+        (isHls ? '' : '<a class="btn" href="' + v.url.replace(/&/g, '&amp;') + '" download>Скачать</a>') +
+      '</div>';
+    box.querySelector('.copy').addEventListener('click', e => copy(v.url, e.currentTarget));
+    return box;
+  }
+
+  function render(data) {
+    const tweet = data.tweet;
+    const videos = (tweet.media && tweet.media.videos) || [];
+    if (!videos.length) { showError('В этом посте нет видео.'); return; }
+
+    err.hidden = true;
+    result.hidden = false;
+    $('tweet').innerHTML = '';
+
+    const thumb = document.createElement('img');
+    thumb.className = 'thumb';
+    thumb.src = videos[0].thumbnail_url || '';
+    thumb.alt = '';
+    $('tweet').appendChild(thumb);
+
+    const info = document.createElement('div');
+    info.className = 'tweetinfo';
+    const author = tweet.author || {};
+    info.innerHTML =
+      '<div><span class="author">' + (author.name || author.screen_name || '—') + '</span>' +
+      '<span class="handle">@' + (author.screen_name || '—') + '</span></div>' +
+      '<div class="facts"><span>' + (tweet.created_at || '') + '</span>' +
+      '<span>' + (videos[0].duration ? videos[0].duration.toFixed(1) + ' с' : '') + '</span>' +
+      '<span>' + videos.length + ' видео</span></div>' +
+      (tweet.text ? '<div class="txt">' + tweet.text.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</div>' : '') +
+      '<div style="margin-top:9px"><a href="' + tweet.url + '" target="_blank" rel="noopener">Открыть пост ↗</a></div>';
+    $('tweet').appendChild(info);
+
+    $('variants').innerHTML = '';
+    $('playlist').innerHTML = '';
+    $('playlistWrap').hidden = true;
+
+    videos.forEach(v => {
+      const seen = new Set();
+      const mp4 = (v.variants || []).filter(x => x.url && !/m3u8/.test(x.url) && !seen.has(x.url) && seen.add(x.url))
+        .sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0));
+      const hls = (v.variants || []).filter(x => x.url && /m3u8/.test(x.url));
+      const meta = { width: v.width, height: v.height };
+      mp4.forEach((x, i) => $('variants').appendChild(makeCard(
+        { url: x.url, bitrate: x.bitrate, width: meta.width, height: meta.height }, i === 0)));
+      hls.forEach(x => {
+        $('playlistWrap').hidden = false;
+        $('playlist').appendChild(makeCard({ url: x.url, bitrate: 0 }, false));
+      });
+    });
+  }
+
+  async function run(urlText) {
+    const p = parse(urlText);
+    if (!p) { showError('Не распознал ссылку. Нужна ссылка вида x.com/user/status/123… или ID поста.'); return; }
+    go.disabled = true;
+    go.innerHTML = '<span class="spin"></span> Ищу';
+    err.hidden = true;
+    try {
+      const r = await fetch('https://api.fxtwitter.com/' + p.user + '/status/' + p.id, { cache: 'no-store' });
+      let data = await r.json();
+      if (!data.tweet) {
+        const r2 = await fetch('https://api.vxtwitter.com/' + p.user + '/status/' + p.id, { cache: 'no-store' });
+        const d2 = await r2.json();
+        const urls = d2.mediaURLs || [];
+        if (!urls.length) throw new Error('post');
+        data = { tweet: {
+          url: d2.tweetURL, text: d2.text, created_at: d2.date,
+          author: { name: d2.user_name, screen_name: d2.user_screen_name },
+          media: { videos: [{ width: d2.media_extended[0].size.width, height: d2.media_extended[0].size.height,
+            duration: d2.media_extended[0].duration_millis / 1000,
+            thumbnail_url: d2.media_extended[0].thumbnail_url,
+            variants: urls.map(u => ({ url: u, bitrate: 0 })) }] }
+        } };
+      }
+      render(data);
+    } catch (e) {
+      showError('Не удалось получить данные. Проверь ссылку и соединение. ' +
+        (e && e.message && e.message !== 'post' ? '(' + e.message + ')' : ''));
+    } finally {
+      go.disabled = false;
+      go.textContent = 'Получить ссылки';
+    }
+  }
+
+  form.addEventListener('submit', e => { e.preventDefault(); run(input.value); });
+  input.addEventListener('paste', e => {
+    const t = (e.clipboardData || window.clipboardData).getData('text');
+    if (t && parse(t)) { e.preventDefault(); input.value = t.trim(); run(t); }
+  });
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
